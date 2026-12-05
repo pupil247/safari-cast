@@ -19,7 +19,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Toolchain versions
         run: |
@@ -72,6 +72,8 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           codesign -d --entitlements - "$APPEX"
           plutil -p "$APPEX/Contents/Info.plist"
+          lipo -info "$APP/Contents/MacOS/SafariCast" "$APPEX/Contents/MacOS/SafariCastExtension"
+          ls "$APPEX/Contents/Resources"
 
       - name: Package
         run: |
@@ -80,10 +82,12 @@ jobs:
           ls -la artifacts
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: SafariCast.app.zip
+          # archive: false uploads the zip as-is (no zip-inside-a-zip);
+          # the artifact is named after the file: SafariCast.app.zip
           path: artifacts/SafariCast.app.zip
+          archive: false
           if-no-files-found: error
 
       - name: Upload build log on failure

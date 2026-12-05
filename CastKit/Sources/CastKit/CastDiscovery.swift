@@ -9,9 +9,9 @@ public enum CastDiscovery {
             let queue = DispatchQueue(label: "CastKit.CastDiscovery")
             let browser = NWBrowser(for: .bonjourWithTXTRecord(type: CastProtocol.serviceType, domain: nil),
                                     using: .tcp)
-            var devices: [String: CastDevice] = [:]
-            var lastError: NWError?
-            var done = false
+            let devices = LockedBox<[String: CastDevice]>([:])
+            let lastError = LockedBox<NWError?>(nil)
+            let done = LockedBox(false)
 
             browser.browseResultsChangedHandler = { results, _ in
                 for result in results {
@@ -22,23 +22,23 @@ public enum CastDiscovery {
                         if let fn = txt["fn"], !fn.isEmpty { friendly = fn }
                         model = txt["md"]
                     }
-                    devices[name] = CastDevice(id: name, name: friendly, model: model)
+                    devices.value[name] = CastDevice(id: name, name: friendly, model: model)
                 }
             }
             browser.stateUpdateHandler = { state in
                 switch state {
-                case .failed(let e), .waiting(let e): lastError = e
+                case .failed(let e), .waiting(let e): lastError.value = e
                 default: break
                 }
             }
             browser.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) {
-                guard !done else { return }
-                done = true
+                guard !done.value else { return }
+                done.value = true
                 browser.cancel()
-                let list = devices.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-                if list.isEmpty, let lastError {
-                    cont.resume(throwing: CastError.discoveryFailed(describe(lastError)))
+                let list = devices.value.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                if list.isEmpty, let error = lastError.value {
+                    cont.resume(throwing: CastError.discoveryFailed(describe(error)))
                 } else {
                     cont.resume(returning: list)
                 }

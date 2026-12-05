@@ -17,7 +17,7 @@ Il faut macOS 13 (Ventura) ou plus récent et Safari 17 ou plus récent.
 ### 1. Télécharger l'app
 
 - **Version publiée** : page [Releases](https://github.com/pupil247/safari-cast/releases), fichier `SafariCast.app.zip`.
-- **Dernier build** : onglet [Actions](https://github.com/pupil247/safari-cast/actions/workflows/build.yml) > le dernier build vert > section *Artifacts* > `SafariCast.app.zip` (il faut être connecté à GitHub). GitHub emballe l'artefact dans un deuxième zip : décompressez deux fois.
+- **Dernier build** : onglet [Actions](https://github.com/pupil247/safari-cast/actions/workflows/build.yml) > le dernier build vert > section *Artifacts* > `SafariCast.app.zip` (il faut être connecté à GitHub). Les artefacts sont supprimés après 90 jours.
 
 ### 2. L'installer
 

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CastDevice: Equatable {
+public struct CastDevice: Equatable, Sendable {
     /// Stable id used by the extension: the Bonjour service name, or
     /// `ip:<host>[:port]` for a manually entered address.
     public var id: String

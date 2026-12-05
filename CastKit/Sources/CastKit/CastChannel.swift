@@ -5,7 +5,7 @@ import Security
 
 /// One TLS connection to a Chromecast (port 8009) speaking Cast v2.
 /// Thread-safety: all mutable state is confined to `queue`.
-public final class CastChannel {
+public final class CastChannel: @unchecked Sendable {
     public let senderId: String
     private let connection: NWConnection
     private let queue = DispatchQueue(label: "CastKit.CastChannel")
@@ -50,11 +50,12 @@ public final class CastChannel {
     /// Opens TLS, then the virtual connection to `receiver-0`.
     public func open(timeout: TimeInterval = 10) async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            var finished = false
-            var lastWaitingError: NWError?
+            // Both are only touched on `queue`.
+            let finished = LockedBox(false)
+            let lastWaitingError = LockedBox<NWError?>(nil)
             let finish: (Result<Void, Error>) -> Void = { result in
-                if finished { return }
-                finished = true
+                if finished.value { return }
+                finished.value = true
                 cont.resume(with: result)
             }
             connection.stateUpdateHandler = { [weak self] state in
@@ -65,7 +66,7 @@ public final class CastChannel {
                     self.receiveLoop()
                     self.startHeartbeat()
                 case .waiting(let error):
-                    lastWaitingError = error
+                    lastWaitingError.value = error
                 case .failed(let error):
                     let e = CastError.connectionFailed(error.localizedDescription)
                     finish(.failure(e))
@@ -79,8 +80,8 @@ public final class CastChannel {
             }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) { [weak self] in
-                guard !finished else { return }
-                let detail = lastWaitingError.map { "connexion (\($0.localizedDescription))" } ?? "connexion"
+                guard !finished.value else { return }
+                let detail = lastWaitingError.value.map { "connexion (\($0.localizedDescription))" } ?? "connexion"
                 finish(.failure(CastError.timeout(detail)))
                 self?.connection.cancel()
             }
@@ -196,6 +197,17 @@ public final class CastChannel {
         let pending = waiters
         waiters.removeAll()
         for (_, w) in pending { w.resume(.failure(error)) }
+    }
+}
+
+/// Tiny thread-safe box for state shared with Network.framework callbacks.
+final class LockedBox<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: T
+    init(_ value: T) { _value = value }
+    var value: T {
+        get { lock.lock(); defer { lock.unlock() }; return _value }
+        set { lock.lock(); defer { lock.unlock() }; _value = newValue }
     }
 }
 #endif
