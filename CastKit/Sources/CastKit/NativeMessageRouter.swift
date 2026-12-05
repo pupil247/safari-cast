@@ -5,7 +5,7 @@ import Foundation
 /// Request:  `{ "action": "ping" | "discover" | "cast" | "control" | "status", ... }`
 /// Reply:    `{ "ok": true, ... }` or `{ "ok": false, "error": "...", "code": "..." }`
 public enum NativeMessageRouter {
-    public static let version = "0.1.0"
+    public static let version = "0.1.1"
 
     public enum Action: Equatable {
         case ping

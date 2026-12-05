@@ -34,15 +34,37 @@ Il faut macOS 13 (Ventura) ou plus récent et Safari 17 ou plus récent.
 
 ### 3. Activer l'extension dans Safari
 
-Comme l'extension n'est pas signée par Apple, Safari la cache par défaut :
+**Ouvrez d'abord l'app SafariCast au moins une fois** (étape 4 ci-dessus). Sinon Safari ne verra pas l'extension.
 
-1. Safari > **Réglages…** > onglet **Avancés** > cochez **« Afficher les fonctionnalités pour les développeurs web »**.
-2. Safari > **Réglages…** > onglet **Développeur** > cochez **« Autoriser les extensions non signées »** (Safari demande votre mot de passe).
-   - Sur Safari 16 ou plus ancien, c'est dans le menu **Développement > Autoriser les extensions non signées**.
-   - ⚠️ **Ce réglage se réinitialise chaque fois que vous quittez Safari.** Il faut le recocher après chaque redémarrage de Safari, sinon l'extension disparaît.
+Comme l'extension n'est pas signée par Apple, Safari 17 et plus récent la cache par défaut. Les réglages sont dans les **Réglages de Safari**, pas dans le menu Développement :
+
+1. Safari > **Réglages…** > onglet **Avancés** > cochez **« Afficher les fonctionnalités pour les développeurs web »**. Ça fait apparaître l'onglet **Développeur** dans les réglages (et le menu Développement dans la barre des menus).
+2. Safari > **Réglages…** > onglet **Développeur** > cochez **« Autoriser les extensions non signées »**. Safari demande votre mot de passe.
+   - ⚠️ **Ce réglage se réinitialise chaque fois que vous quittez Safari** (fermer les fenêtres ne suffit pas : c'est quand Safari se ferme complètement, par exemple avec Safari > Quitter Safari). Il faut le recocher au prochain lancement, sinon l'extension disparaît de la liste. Avec une app non signée, on ne peut pas contourner cette règle d'Apple ; voir [Faut-il recocher le réglage à chaque fois ?](#faut-il-recocher-le-réglage-à-chaque-fois-).
 3. Safari > **Réglages…** > onglet **Extensions** > cochez **SafariCast**.
 4. Toujours dans cet onglet, cliquez sur **Modifier les sites web…** et autorisez SafariCast sur **Tous les sites web** (ou au moins les sites où vous regardez des vidéos). Sinon, Safari vous demandera la permission site par site.
 5. Le bouton SafariCast (icône Cast) apparaît dans la barre d'outils. S'il n'y est pas : Présentation > Personnaliser la barre d'outils.
+
+*Safari 16 ou plus ancien uniquement :* après avoir affiché le menu Développement (même case dans l'onglet Avancés, anciennement « Afficher le menu Développement dans la barre des menus »), le réglage est **Développement > Autoriser les extensions non signées**, pas dans un onglet des réglages.
+
+### Si l'extension n'apparaît toujours pas
+
+1. Vérifiez que `SafariCast.app` est bien dans **Applications**, et que vous l'avez ouverte au moins une fois après l'installation (la fenêtre de l'app indique si Safari a chargé l'extension).
+2. Si vous utilisez des **profils** Safari : Safari > **Réglages…** > onglet **Profils** > choisissez le profil > onglet **Extensions**, puis activez SafariCast pour ce profil. Les extensions du profil par défaut se gèrent dans l'onglet Extensions principal.
+3. Dans Terminal, vérifiez que macOS a enregistré l'extension :
+   ```sh
+   pluginkit -mAvvv -p com.apple.Safari.web-extension
+   ```
+   Cherchez `com.pupil247.SafariCast.Extension` (ou SafariCast) dans la liste. S'il n'y est pas, rouvrez l'app SafariCast, attendez quelques secondes, puis relancez la commande. S'il y est mais que Safari ne l'affiche pas, c'est presque toujours que « Autoriser les extensions non signées » n'est pas coché, ou qu'il s'est réinitialisé après un redémarrage de Safari.
+
+### Faut-il recocher le réglage à chaque fois ?
+
+Oui, tant que l'app n'est pas signée et notarisée par un compte Apple Developer. Safari remet « Autoriser les extensions non signées » à off dès que vous **quittez** Safari. Ce n'est pas un oubli de SafariCast, c'est une règle d'Apple pour les extensions qui ne viennent pas de l'App Store.
+
+Deux façons d'atténuer ça :
+
+- Ne pas quitter Safari : le laisser dans le Dock, même sans fenêtre ouverte, conserve le réglage jusqu'à la fermeture complète.
+- Plus tard : signer et notariser l'app avec un compte [Apple Developer](https://developer.apple.com/programs/) (99 US$/an). Depuis **Safari 18.4**, une extension signée Developer ID et notarisée n'a plus besoin de cette case. Ce n'est pas le cas de la v1 actuelle (signature ad hoc).
 
 ## Utilisation
 
@@ -70,7 +92,7 @@ Vous pouvez fermer la fenêtre de SafariCast et même Safari : la lecture contin
 - **Liens protégés** : certains sites exigent des cookies, un en-tête `Referer` ou un jeton qui expire vite. Le Chromecast télécharge la vidéo lui-même, sans les cookies de Safari : ces liens peuvent échouer (`LOAD_FAILED`).
 - **Formats** : le lecteur par défaut du Chromecast lit MP4/H.264, WebM, HLS, DASH et la plupart des formats audio courants. Le type est deviné d'après l'extension du lien ; certains flux HLS exotiques peuvent ne pas jouer.
 - **YouTube (expérimental)** : SafariCast détecte l'identifiant de la vidéo (youtube.com/watch, youtu.be, /shorts/, /embed/, /live/) et lance l'app YouTube du Chromecast, puis lui envoie la vidéo via l'API « lounge » de YouTube. Cette API n'est **pas documentée** et peut changer sans préavis : si ça échoue, l'app YouTube s'ouvre sur la télé sans lancer la vidéo. Pas de liste de lecture ni de compte YouTube.
-- **Extension non signée** : il faut recocher « Autoriser les extensions non signées » après chaque redémarrage de Safari (c'est une règle de Safari pour les extensions qui ne viennent pas de l'App Store ou d'un développeur identifié).
+- **Extension non signée** : il faut recocher « Autoriser les extensions non signées » (Safari > Réglages > onglet Développeur, pas le menu Développement) après chaque **fermeture** de Safari. On ne peut pas désactiver cette règle sans une signature Developer ID notarisée (Safari 18.4+) ou une distribution sur l'App Store.
 - **Réseau** : le Mac et le Chromecast doivent être sur le même réseau local, sans isolation des clients (certains réseaux d'invités ou d'entreprise bloquent la découverte).
 - Aucun test n'a encore été fait sur un vrai Chromecast avec ce build (voir la PR).
 
@@ -105,7 +127,7 @@ xcodebuild -project SafariCast.xcodeproj -scheme SafariCast -configuration Relea
 
 Les éléments réseau (`CastChannel`, `CastDiscovery`, `CastController`) ne compilent que sur les plateformes Apple (`#if canImport(Network)`); le reste est testé aussi sous Linux.
 
-Publier une version : `git tag v0.1.1 && git push origin v0.1.1` → la CI crée la Release avec `SafariCast.app.zip`.
+Publier une version : `git tag v0.1.2 && git push origin v0.1.2` → la CI crée la Release avec `SafariCast.app.zip`.
 
 Messages natifs (extension → app), pour le débogage :
 

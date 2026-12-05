@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SafariCast",
   "description": "Envoie la vidéo de la page courante vers un Chromecast.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icons": {
     "48": "icon-48.png",
     "96": "icon-96.png",

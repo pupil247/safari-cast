@@ -8,7 +8,7 @@ struct SafariCastApp: App {
     var body: some Scene {
         WindowGroup("SafariCast") {
             ContentView()
-                .frame(minWidth: 460, minHeight: 420)
+                .frame(minWidth: 520, minHeight: 480)
         }
         .windowResizability(.contentSize)
     }
@@ -32,7 +32,7 @@ struct ContentView: View {
                         Circle().fill(statusColor).frame(width: 10, height: 10)
                         Text(statusText)
                     }
-                    Text("Si l'extension n'apparaît pas : Safari > Réglages > Développeur > « Autoriser les extensions non signées » (à refaire après chaque redémarrage de Safari).")
+                    Text("Pour l'activer (Safari 17+) : Safari > Réglages… > Avancés > « Afficher les fonctionnalités pour les développeurs web », puis l'onglet Développeur > « Autoriser les extensions non signées » (mot de passe demandé ; à recocher après chaque fermeture de Safari), puis l'onglet Extensions > cochez SafariCast. Cette app doit avoir été ouverte au moins une fois. Si elle n'apparaît toujours pas : Réglages > Profils, ou dans Terminal : pluginkit -mAvvv -p com.apple.Safari.web-extension")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
