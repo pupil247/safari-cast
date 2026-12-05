@@ -84,12 +84,22 @@
     state.title = tab.title || "";
     // Page URL alone is enough for YouTube, even if injection is refused.
     const fallbackYt = tab.url ? SafariCastDetect.youTubeVideoId(tab.url) : null;
-    try {
-      await browser.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["detect.js"] });
-      const results = await browser.scripting.executeScript({
-        target: { tabId: tab.id, allFrames: true },
+    const runIn = async (allFrames) => {
+      const target = { tabId: tab.id, allFrames };
+      await browser.scripting.executeScript({ target, files: ["detect.js"] });
+      return browser.scripting.executeScript({
+        target,
         func: () => (globalThis.SafariCastDetect ? globalThis.SafariCastDetect.detectInPage() : null),
       });
+    };
+    try {
+      let results;
+      try {
+        results = await runIn(true);
+      } catch (e) {
+        // Some cross-origin frames may refuse injection: fall back to the top frame only.
+        results = await runIn(false);
+      }
       const merged = mergeFrames(results || []);
       if (!merged.youtube && fallbackYt) merged.youtube = { id: fallbackYt, from: "page" };
       return merged;
