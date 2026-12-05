@@ -24,7 +24,6 @@ targets:
     sources:
       - path: SafariCast
       - path: CastKit/Sources/CastKit
-        group: CastKit
     dependencies:
       - target: SafariCastExtension
         embed: true
@@ -64,9 +63,7 @@ targets:
           - "*.entitlements"
       - path: SafariCastExtension/Resources
         buildPhase: resources
-        group: SafariCastExtension/Resources
       - path: CastKit/Sources/CastKit
-        group: CastKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pupil247.SafariCast.Extension
