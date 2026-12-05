@@ -1,0 +1,111 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+          node --version
+
+      - name: Unit tests (CastKit, Swift)
+        run: swift test --package-path CastKit
+
+      - name: Unit tests (media detection, JS)
+        run: node --test extension-tests/*.test.js
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app (Release, unsigned)
+        run: |
+          if ! xcodebuild \
+            -project SafariCast.xcodeproj \
+            -scheme SafariCast \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1; then
+            echo "::group::errors"; grep -E "error:|fatal" xcodebuild.log | head -80; echo "::endgroup::"
+            tail -60 xcodebuild.log
+            exit 1
+          fi
+          grep -E "warning:" xcodebuild.log | sort -u | head -40 || true
+          tail -3 xcodebuild.log
+
+      - name: Ad-hoc sign (extension first, then app)
+        run: |
+          APP="DerivedData/Build/Products/Release/SafariCast.app"
+          APPEX="$APP/Contents/PlugIns/SafariCastExtension.appex"
+          test -d "$APPEX"
+          test -f "$APPEX/Contents/Resources/manifest.json"
+          codesign --force --sign - --timestamp=none \
+            --entitlements SafariCastExtension/SafariCastExtension.entitlements "$APPEX"
+          codesign --force --sign - --timestamp=none \
+            --entitlements SafariCast/SafariCast.entitlements "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -d --entitlements - "$APPEX"
+          plutil -p "$APPEX/Contents/Info.plist"
+          lipo -info "$APP/Contents/MacOS/SafariCast" "$APPEX/Contents/MacOS/SafariCastExtension"
+          ls "$APPEX/Contents/Resources"
+
+      - name: Package
+        run: |
+          mkdir -p artifacts
+          ditto -c -k --keepParent DerivedData/Build/Products/Release/SafariCast.app artifacts/SafariCast.app.zip
+          ls -la artifacts
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          # archive: false uploads the zip as-is (no zip-inside-a-zip);
+          # the artifact is named after the file: SafariCast.app.zip
+          path: artifacts/SafariCast.app.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/SafariCast.app.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/SafariCast.app.zip \
+              --title "SafariCast $GITHUB_REF_NAME" --generate-notes
+          fi

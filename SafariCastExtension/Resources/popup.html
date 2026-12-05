@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>SafariCast</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <strong>SafariCast</strong>
+    <span id="version" class="muted"></span>
+  </header>
+
+  <section>
+    <div class="row">
+      <label for="device">Chromecast</label>
+      <button id="refresh" class="small" title="Rechercher à nouveau">↻</button>
+    </div>
+    <select id="device"><option value="">Recherche…</option></select>
+    <details id="manual-ip">
+      <summary>Adresse IP manuelle</summary>
+      <div class="row">
+        <input id="ip" type="text" placeholder="192.168.1.20" autocomplete="off">
+        <button id="add-ip" class="small">Ajouter</button>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <label>Vidéo détectée</label>
+    <div id="media-list" class="list"><p class="muted">Analyse de la page…</p></div>
+    <details id="manual-url">
+      <summary>Coller un lien</summary>
+      <input id="url" type="url" placeholder="https://…/video.m3u8" autocomplete="off">
+    </details>
+    <div id="skipped" class="muted small-text"></div>
+  </section>
+
+  <section class="controls">
+    <button id="cast" class="primary" disabled>Diffuser</button>
+    <button id="play" title="Lecture">▶︎</button>
+    <button id="pause" title="Pause">❚❚</button>
+    <button id="stop" title="Arrêter">■</button>
+  </section>
+
+  <p id="status" class="status"></p>
+
+  <script src="detect.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

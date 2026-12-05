@@ -9,3 +9,5 @@ xcuserdata/
 node_modules/
 *.zip
 .swiftpm/
+SafariCast/Info.plist
+SafariCastExtension/Info.plist
